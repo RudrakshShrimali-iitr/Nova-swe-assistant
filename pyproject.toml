@@ -1,0 +1,30 @@
+[project]
+name = "nova-swe"
+version = "0.1.0"
+description = "Nova - Multi-Agent SWE Assistant built in vertical slices"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.50.0",
+    "python-dotenv>=1.0.0",
+    "langgraph>=1.0.0",
+    "langchain-openai>=1.0.0",
+    "tree-sitter>=0.24.0",
+    "tree-sitter-python>=0.23.0",
+    "qdrant-client>=1.12.0",
+    "fastembed>=0.5.0",
+    "mcp>=2.0.0",
+    "fastapi>=0.115.0",
+    "sqlalchemy>=2.0.0",
+    "litellm>=1.50.0",
+    "langfuse>=2.50.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

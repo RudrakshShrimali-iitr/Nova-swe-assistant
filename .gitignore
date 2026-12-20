@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+dist/
+*.egg-info/
+*.db
+.nova_qdrant/
+.nova_traces.jsonl
+.nova_workspaces/
+web/node_modules/
+web/.next/
