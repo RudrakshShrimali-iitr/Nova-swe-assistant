@@ -163,3 +163,23 @@ def test_github_repos_endpoint_and_clone_job_flow(tmp_path: Path) -> None:
         assert fetched["status"] == "completed"
         assert fetched["repo_root"] == "octocat/demo"
         assert fetched["pr_url"] == f"https://github.com/octocat/demo/pull/dry-run-nova/job-{job_id}"
+
+
+def test_pr_refuses_to_touch_parent_git_repo(tmp_path: Path) -> None:
+    import pytest
+
+    parent = tmp_path / "nova_parent"
+    parent.mkdir()
+    subprocess.run(["git", "init"], cwd=str(parent), check=True, capture_output=True)
+    nested_no_git = parent / ".nova_workspaces" / "job-99"
+    nested_no_git.mkdir(parents=True)
+
+    with pytest.raises(RuntimeError, match="does not have its own .git"):
+        create_branch_commit_and_pr(
+            repo_root=nested_no_git,
+            github_repo="user/demo",
+            branch_name="nova/job-99",
+            title="Should fail safely",
+            body="Nope",
+            dry_run=True,
+        )
