@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -108,6 +109,16 @@ def get_github_user_and_repos(github_token: str | None = None, limit: int = 30) 
     }
 
 
+def _force_remove_tree(path: Path) -> None:
+    """Remove a directory tree on Windows even when .git packfiles are read-only."""
+    def _on_error(func, p, _exc):
+        os.chmod(p, stat.S_IWRITE)
+        func(p)
+
+    if path.exists():
+        shutil.rmtree(path, onerror=_on_error)
+
+
 def clone_or_update_repo(
     github_repo: str,
     workspaces_dir: Path,
@@ -119,7 +130,7 @@ def clone_or_update_repo(
     target = (ws / github_repo.replace("/", "__")).resolve()
 
     if target.exists():
-        shutil.rmtree(target, ignore_errors=True)
+        _force_remove_tree(target)
 
     token = (github_token or os.getenv("GITHUB_TOKEN", "")).strip()
     auth_url = (
