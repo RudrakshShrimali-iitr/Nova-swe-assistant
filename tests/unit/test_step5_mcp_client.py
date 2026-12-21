@@ -27,22 +27,23 @@ def test_mcp_per_role_permissions_and_session_isolation(tmp_path: Path) -> None:
     (ws1 / "secret.txt").write_text("job1-only", encoding="utf-8")
     (ws2 / "secret.txt").write_text("job2-only", encoding="utf-8")
 
-    coder1 = MCPToolClient(ws1, role="coder", sandbox_mode="local", job_id="1")
-    coder2 = MCPToolClient(ws2, role="coder", sandbox_mode="local", job_id="2")
-    reviewer = MCPToolClient(ws1, role="reviewer", sandbox_mode="local", job_id="1")
+    with (
+        MCPToolClient(ws1, role="coder", sandbox_mode="local", job_id="1") as coder1,
+        MCPToolClient(ws2, role="coder", sandbox_mode="local", job_id="2") as coder2,
+        MCPToolClient(ws1, role="reviewer", sandbox_mode="local", job_id="1") as reviewer,
+    ):
+        assert set(coder1.list_tools()) == {"read_file", "write_file", "search_code", "run_command"}
+        assert set(reviewer.list_tools()) == {"read_file", "search_code", "git_diff"}
 
-    assert set(coder1.list_tools()) == {"read_file", "write_file", "search_code", "run_command"}
-    assert set(reviewer.list_tools()) == {"read_file", "search_code", "git_diff"}
+        # Each session reads strictly its own workspace
+        assert "job1-only" in coder1.call_tool("read_file", {"path": "secret.txt"})
+        assert "job2-only" in coder2.call_tool("read_file", {"path": "secret.txt"})
 
-    # Each session reads strictly its own workspace
-    assert "job1-only" in coder1.call_tool("read_file", {"path": "secret.txt"})
-    assert "job2-only" in coder2.call_tool("read_file", {"path": "secret.txt"})
-
-    # Second independent client (reviewer) can read & diff, never write
-    assert "job1-only" in reviewer.call_tool("read_file", {"path": "secret.txt"})
-    write_attempt = reviewer.call_tool("write_file", {"path": "bad.txt", "content": "x"})
-    assert "Unknown tool" in write_attempt or "Error" in write_attempt
-    assert not (ws1 / "bad.txt").exists()
+        # Second independent client (reviewer) can read & diff, never write
+        assert "job1-only" in reviewer.call_tool("read_file", {"path": "secret.txt"})
+        write_attempt = reviewer.call_tool("write_file", {"path": "bad.txt", "content": "x"})
+        assert "Unknown tool" in write_attempt or "Error" in write_attempt
+        assert not (ws1 / "bad.txt").exists()
 
 
 def test_langgraph_routes_tools_through_mcp_and_traces_spans(tmp_path: Path) -> None:
@@ -76,22 +77,21 @@ def test_langgraph_routes_tools_through_mcp_and_traces_spans(tmp_path: Path) -> 
     fake_client = SimpleNamespace(
         chat=SimpleNamespace(completions=SimpleNamespace(create=lambda **_kw: responses.pop(0)))
     )
-    mcp_client = MCPToolClient(tmp_path, role="coder", sandbox_mode="local", job_id="99")
     tracer = NovaTracer(trace_file=tmp_path / "mcp_trace.jsonl", job_id="99")
-
-    state = run_phase4(
-        client=fake_client,  # type: ignore[arg-type]
-        model="fake",
-        repo_root=tmp_path,
-        task="Check calc.py",
-        test_command="python -B -m unittest discover -v",
-        sandbox_mode="local",
-        code_index=CodeIndex(embedder=_StubEmbedder(), qdrant_url=""),
-        max_review_rounds=0,
-        tracer=tracer,
-        mcp_client=mcp_client,
-        verbose=False,
-    )
+    with MCPToolClient(tmp_path, role="coder", sandbox_mode="local", job_id="99") as mcp_client:
+        state = run_phase4(
+            client=fake_client,  # type: ignore[arg-type]
+            model="fake",
+            repo_root=tmp_path,
+            task="Check calc.py",
+            test_command="python -B -m unittest discover -v",
+            sandbox_mode="local",
+            code_index=CodeIndex(embedder=_StubEmbedder(), qdrant_url=""),
+            max_review_rounds=0,
+            tracer=tracer,
+            mcp_client=mcp_client,
+            verbose=False,
+        )
 
     assert state["tests_passed"] is True
     mcp_spans = [s for s in tracer.spans if s["name"] == "mcp.tool.read_file"]

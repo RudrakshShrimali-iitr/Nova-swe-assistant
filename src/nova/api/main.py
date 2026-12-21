@@ -51,22 +51,25 @@ def _default_agent_runner(
         sandbox_mode=req.sandbox_mode,
         job_id=job_id or "default",
     )
-    state = run_nova(
-        client=client,  # type: ignore[arg-type]
-        model=settings.nova_model,
-        repo_root=Path(req.repo_root),
-        task=req.task,
-        test_command=req.test_command,
-        sandbox_mode=req.sandbox_mode,
-        code_index=code_index,
-        verbose=True,
-        on_event=on_event,
-        planner_model=settings.resolved_planner_model,
-        coder_model=settings.resolved_coder_model,
-        reviewer_model=settings.resolved_reviewer_model,
-        tracer=tracer,
-        mcp_client=mcp_client,
-    )
+    try:
+        state = run_nova(
+            client=client,  # type: ignore[arg-type]
+            model=settings.nova_model,
+            repo_root=Path(req.repo_root),
+            task=req.task,
+            test_command=req.test_command,
+            sandbox_mode=req.sandbox_mode,
+            code_index=code_index,
+            verbose=True,
+            on_event=on_event,
+            planner_model=settings.resolved_planner_model,
+            coder_model=settings.resolved_coder_model,
+            reviewer_model=settings.resolved_reviewer_model,
+            tracer=tracer,
+            mcp_client=mcp_client,
+        )
+    finally:
+        mcp_client.close()
     out = dict(state)
     out["cost_usd"] = round(tracer.total_cost_usd, 6)
     return out
