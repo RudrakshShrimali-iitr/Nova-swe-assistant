@@ -1,5 +1,7 @@
 # Nova — Multi-Agent SWE Assistant
 
+[![CI](https://github.com/RudrakshShrimali-iitr/Nova-swe-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/RudrakshShrimali-iitr/Nova-swe-assistant/actions/workflows/ci.yml)
+
 Built in 7 vertical slices using **100% free / open-source** tools:
 
 | Phase | Goal | Status |
