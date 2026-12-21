@@ -1,0 +1,9 @@
+{
+  "id": "11_ts_is_even",
+  "category": "feature",
+  "language": "typescript",
+  "task": "Add exported function isEven(n: number): boolean to num.ts.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

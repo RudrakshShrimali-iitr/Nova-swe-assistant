@@ -1,0 +1,9 @@
+{
+  "id": "06_palindrome_case",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix is_palindrome(s) in strings.py to ignore case and spaces.",
+  "test_command": "python -B -m unittest",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

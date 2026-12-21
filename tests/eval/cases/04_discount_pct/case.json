@@ -1,0 +1,9 @@
+{
+  "id": "04_discount_pct",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix apply_discount(price, percent) in pricing.py.",
+  "test_command": "python -B -m unittest",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

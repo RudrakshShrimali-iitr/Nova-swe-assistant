@@ -1,0 +1,9 @@
+{
+  "id": "08_feature_slugify",
+  "category": "feature",
+  "language": "python",
+  "task": "Add slugify(text) to utils.py returning lowercase hyphen-separated string.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

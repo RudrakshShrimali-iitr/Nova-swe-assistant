@@ -49,12 +49,13 @@ def _call_llm_with_retry(client: OpenAI, emit: EventCallback, step: str, label: 
         try:
             return client.chat.completions.create(**kwargs)
         except APIStatusError as exc:
-            if exc.status_code == 429 and attempt < 3:
-                delay = _parse_retry_delay(exc.response.text, default=5.0 * (attempt + 1))
-                emit(step, f"{label} rate limited (429), retrying in {delay:.0f}s...", {"retry": attempt + 1})
+            detail = exc.response.text or str(exc)
+            if exc.status_code in (429, 500, 502, 503) and attempt < 3:
+                delay = _parse_retry_delay(detail, default=5.0 * (attempt + 1))
+                emit(step, f"{label} error ({exc.status_code}), retrying in {delay:.0f}s...", {"retry": attempt + 1})
                 time.sleep(delay)
                 continue
-            raise RuntimeError(f"{label} API error {exc.status_code}: {exc.response.text}") from exc
+            raise RuntimeError(f"{label} API error {exc.status_code}: {detail}") from exc
     raise RuntimeError(f"{label} failed after retries.")
 
 

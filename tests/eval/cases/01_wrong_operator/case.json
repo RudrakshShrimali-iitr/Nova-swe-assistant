@@ -1,0 +1,9 @@
+{
+  "id": "01_wrong_operator",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix add(a, b) in math_ops.py.",
+  "test_command": "python -B -m unittest",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

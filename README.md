@@ -27,3 +27,22 @@ Built in 7 vertical slices using **100% free / open-source** tools:
    ```powershell
    python -m nova.phase1_agent --repo sample_repo --task "Run the tests, inspect the code, and explain why the tests are failing."
    ```
+
+## Evaluation Results
+
+### Agent Task Benchmark (`python -m nova.eval --tasks --limit 3`)
+
+**Pass rate:** 3/3 (100%)
+
+| Case | Category | Lang | Passed | Retries | Time (s) | Cost ($) |
+|---|---|---|---|---|---|---|
+| `01_wrong_operator` | bug_fix | python | PASS | 1 | 43.0 | 0.0000 |
+| `02_off_by_one` | bug_fix | python | PASS | 1 | 26.4 | 0.0000 |
+| `03_none_handling` | bug_fix | python | PASS | 1 | 36.0 | 0.0000 |
+
+Ablation (`--no-reviewer --limit 3`): **3/3 (100%)** (`49.7s`, `27.2s`, `32.5s`).
+
+### Retrieval Evaluation (`python -m nova.eval --retrieval`)
+
+- **Sparse (BM25):** `16/16` (`1.00` Recall@5)
+- **Hybrid (RRF):** `16/16` (`1.00` Recall@5)

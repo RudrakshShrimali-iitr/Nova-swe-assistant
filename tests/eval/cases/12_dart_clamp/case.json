@@ -1,0 +1,9 @@
+{
+  "id": "12_dart_clamp",
+  "category": "bug_fix",
+  "language": "dart",
+  "task": "Fix clampPositive(int n) in helper.dart so negative numbers return 0.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

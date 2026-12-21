@@ -1,0 +1,9 @@
+{
+  "id": "09_multifile_total",
+  "category": "multi_file",
+  "language": "python",
+  "task": "Update Item in models.py to support tax_rate=0.0 and total() in service.py to apply it.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

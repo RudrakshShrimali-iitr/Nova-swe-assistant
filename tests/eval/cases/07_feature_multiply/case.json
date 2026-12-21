@@ -1,0 +1,9 @@
+{
+  "id": "07_feature_multiply",
+  "category": "feature",
+  "language": "python",
+  "task": "Add multiply(a, b) to ops.py.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

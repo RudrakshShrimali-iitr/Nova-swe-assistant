@@ -1,0 +1,18 @@
+[
+  {"query": "_resolve_safe_path", "expected_file": "nova/phase1_agent.py"},
+  {"query": "how does Nova block path traversal escaping repo root", "expected_file": "nova/phase1_agent.py"},
+  {"query": "write_file safe repository overwrite", "expected_file": "nova/phase2_langgraph.py"},
+  {"query": "chunk_source Tree-sitter AST typescript javascript", "expected_file": "nova/phase3_rag.py"},
+  {"query": "collection_name_for_repo sanitized Qdrant", "expected_file": "nova/phase3_rag.py"},
+  {"query": "index_repository_incremental SHA-256 file hash", "expected_file": "nova/phase3_rag.py"},
+  {"query": "DockerSandbox build_docker_args pids-limit network none", "expected_file": "nova/phase4_sandbox.py"},
+  {"query": "LocalSandbox strip secret environment variables", "expected_file": "nova/phase4_sandbox.py"},
+  {"query": "run_mechanical_checks deleted assertions skip xfail", "expected_file": "nova/agents/reviewer.py"},
+  {"query": "create_nova_mcp_server role permissions coder reviewer", "expected_file": "nova/phase5_mcp_server.py"},
+  {"query": "MCPToolClient stdio server params job id", "expected_file": "nova/mcp_server/client.py"},
+  {"query": "create_branch_commit_and_pr dry run GitHub PR", "expected_file": "nova/phase6_github.py"},
+  {"query": "recover_stale_jobs restart failed", "expected_file": "nova/queue/tasks.py"},
+  {"query": "BudgetExceededError MAX_JOB_COST_USD", "expected_file": "nova/phase7_observability.py"},
+  {"query": "record_job_event list_job_events after_id", "expected_file": "nova/db/events.py"},
+  {"query": "validate_repo_input allow_local_repo", "expected_file": "nova/api/deps.py"}
+]

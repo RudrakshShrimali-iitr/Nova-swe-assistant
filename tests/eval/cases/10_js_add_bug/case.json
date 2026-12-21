@@ -1,0 +1,9 @@
+{
+  "id": "10_js_add_bug",
+  "category": "bug_fix",
+  "language": "javascript",
+  "task": "Fix add(a, b) in math.js.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

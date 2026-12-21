@@ -1,0 +1,9 @@
+{
+  "id": "03_none_handling",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix greet(name) in greeter.py to return 'Hello, Guest!' when name is None or empty.",
+  "test_command": "python -B -m unittest",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

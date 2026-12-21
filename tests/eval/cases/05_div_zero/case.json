@@ -1,0 +1,9 @@
+{
+  "id": "05_div_zero",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix safe_div(a, b) in calc.py to return 0.0 when b is 0.",
+  "test_command": "python -B -m unittest",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}
