@@ -1,10 +1,4 @@
-"""Phase 4: Isolated execution sandboxes (Docker + credential-stripped Local fallback).
-
-Security principles:
-- Never pass host API keys/tokens into the sandboxed subprocess or container.
-- In Docker mode, disable networking (`--network none`) and cap CPU/memory.
-- Enforce command timeouts and output truncation.
-"""
+"""Phase 4: Isolated execution sandboxes (Docker + credential-stripped Local fallback)."""
 
 from __future__ import annotations
 
@@ -22,8 +16,6 @@ SECRET_ENV_SUFFIXES = ("_KEY", "_TOKEN", "_SECRET", "_PASSWORD")
 
 @dataclass(frozen=True)
 class SandboxResult:
-    """Result of executing a command inside a sandbox."""
-
     exit_code: int
     stdout: str
     stderr: str
@@ -36,33 +28,19 @@ class SandboxResult:
         stderr = self.stderr[:MAX_OUTPUT_CHARS]
         if len(self.stderr) > MAX_OUTPUT_CHARS:
             stderr += "\n... [stderr truncated]"
-        return (
-            f"exit_code: {self.exit_code}\n"
-            f"stdout:\n{stdout or '(empty)'}\n"
-            f"stderr:\n{stderr or '(empty)'}"
-        )
+        return f"exit_code: {self.exit_code}\nstdout:\n{stdout or '(empty)'}\nstderr:\n{stderr or '(empty)'}"
 
 
 class Sandbox(Protocol):
-    """Protocol implemented by DockerSandbox and LocalSandbox."""
-
     name: str
-
     def run(self, command: str, timeout: int = DEFAULT_TIMEOUT_SEC) -> SandboxResult: ...
 
 
 def _sanitized_env() -> dict[str, str]:
-    """Return a copy of os.environ with API keys/tokens/secrets stripped."""
-    return {
-        k: v
-        for k, v in os.environ.items()
-        if not k.upper().endswith(SECRET_ENV_SUFFIXES)
-    }
+    return {k: v for k, v in os.environ.items() if not k.upper().endswith(SECRET_ENV_SUFFIXES)}
 
 
 class LocalSandbox:
-    """Fallback sandbox when Docker is unavailable; strips secret env vars."""
-
     name = "local-sandbox"
 
     def __init__(self, repo_root: Path) -> None:
@@ -70,43 +48,16 @@ class LocalSandbox:
 
     def run(self, command: str, timeout: int = DEFAULT_TIMEOUT_SEC) -> SandboxResult:
         try:
-            completed = subprocess.run(
-                command,
-                cwd=str(self.repo_root),
-                shell=True,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-                env=_sanitized_env(),
-            )
-            return SandboxResult(
-                exit_code=completed.returncode,
-                stdout=completed.stdout.strip(),
-                stderr=completed.stderr.strip(),
-            )
+            completed = subprocess.run(command, cwd=str(self.repo_root), shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, env=_sanitized_env())
+            return SandboxResult(exit_code=completed.returncode, stdout=completed.stdout.strip(), stderr=completed.stderr.strip())
         except subprocess.TimeoutExpired:
-            return SandboxResult(
-                exit_code=124,
-                stdout="",
-                stderr=f"Command timed out after {timeout}s: {command}",
-                timed_out=True,
-            )
+            return SandboxResult(exit_code=124, stdout="", stderr=f"Command timed out after {timeout}s: {command}", timed_out=True)
 
 
 class DockerSandbox:
-    """Isolated Docker container sandbox with --network none and resource caps."""
-
     name = "docker-sandbox"
 
-    def __init__(
-        self,
-        repo_root: Path,
-        image: str = "nova-sandbox:latest",
-        memory_limit: str = "512m",
-        cpus: str = "1.0",
-    ) -> None:
+    def __init__(self, repo_root: Path, image: str = "nova-sandbox:latest", memory_limit: str = "512m", cpus: str = "1.0") -> None:
         self.repo_root = repo_root.resolve()
         self.image = image
         self.memory_limit = memory_limit
@@ -114,76 +65,43 @@ class DockerSandbox:
 
     def build_docker_args(self, command: str) -> list[str]:
         return [
-            "docker",
-            "run",
-            "--rm",
-            "--network",
-            "none",
-            "--memory",
-            self.memory_limit,
-            "--cpus",
-            self.cpus,
-            "-v",
-            f"{self.repo_root}:/workspace",
-            "-w",
-            "/workspace",
-            self.image,
-            "sh",
-            "-c",
-            command,
+            "docker", "run", "--rm", "--network", "none",
+            "--memory", self.memory_limit, "--cpus", self.cpus,
+            "--pids-limit", "64", "--cap-drop", "ALL",
+            "--security-opt", "no-new-privileges",
+            "-v", f"{self.repo_root}:/workspace", "-w", "/workspace",
+            self.image, "sh", "-c", command,
         ]
 
     def run(self, command: str, timeout: int = DEFAULT_TIMEOUT_SEC) -> SandboxResult:
-        args = self.build_docker_args(command)
         try:
-            completed = subprocess.run(
-                args,
-                capture_output=True,
-                text=True,
-                encoding="utf-8",
-                errors="replace",
-                timeout=timeout,
-            )
-            return SandboxResult(
-                exit_code=completed.returncode,
-                stdout=completed.stdout.strip(),
-                stderr=completed.stderr.strip(),
-            )
+            completed = subprocess.run(self.build_docker_args(command), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
+            return SandboxResult(exit_code=completed.returncode, stdout=completed.stdout.strip(), stderr=completed.stderr.strip())
         except subprocess.TimeoutExpired:
-            return SandboxResult(
-                exit_code=124,
-                stdout="",
-                stderr=f"Docker command timed out after {timeout}s: {command}",
-                timed_out=True,
-            )
+            return SandboxResult(exit_code=124, stdout="", stderr=f"Docker command timed out after {timeout}s: {command}", timed_out=True)
 
 
 def is_docker_available() -> bool:
-    """Return True if the docker CLI is installed and the daemon responds."""
     if not shutil.which("docker"):
         return False
     try:
-        res = subprocess.run(
-            ["docker", "info"],
-            capture_output=True,
-            text=True,
-            timeout=5,
-        )
-        return res.returncode == 0
+        return subprocess.run(["docker", "info"], capture_output=True, text=True, timeout=5).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return False
 
 
-def create_sandbox(
-    repo_root: Path,
-    mode: str = "auto",
-    image: str = "nova-sandbox:latest",
-) -> Sandbox:
-    """Create a DockerSandbox (when available) or fall back to LocalSandbox."""
+def create_sandbox(repo_root: Path, mode: str = "auto", image: str = "nova-sandbox:latest", strict: bool | None = None) -> Sandbox:
+    strict_mode = strict if strict is not None else os.getenv("NOVA_STRICT_SANDBOX", "false").lower() in ("1", "true", "yes")
     if mode == "docker":
+        if strict_mode and not is_docker_available():
+            raise RuntimeError("Strict sandbox mode requires Docker, but Docker is unavailable.")
         return DockerSandbox(repo_root=repo_root, image=image)
     if mode == "local":
+        if strict_mode:
+            raise RuntimeError("Local sandbox is disabled when NOVA_STRICT_SANDBOX=true.")
         return LocalSandbox(repo_root=repo_root)
     if is_docker_available():
         return DockerSandbox(repo_root=repo_root, image=image)
+    if strict_mode:
+        raise RuntimeError("Strict sandbox mode requires Docker, but Docker is unavailable.")
     return LocalSandbox(repo_root=repo_root)
