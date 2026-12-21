@@ -1,115 +1,125 @@
-"""Phase 5: Wrap Nova's tools as a standard MCP Server (Model Context Protocol).
+"""Step 5: Session-aware, role-filtered MCP Server (stdio JSON-RPC).
 
-Exposes 4 tools over stdio JSON-RPC using `mcp.server.mcpserver.MCPServer`:
-- read_file(path, start_line, end_line)
-- write_file(path, content)
-- run_command(command)       -> runs inside Phase 4 Sandbox
-- search_code(query, limit)  -> runs Phase 3 Tree-sitter + Qdrant hybrid RAG (lazy-indexed)
+Per-role tool permissions:
+- coder:    read_file, write_file, search_code, run_command
+- reviewer: read_file, search_code, git_diff  (read-only, no write/exec)
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 from pathlib import Path
 
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
-from mcp.server.mcpserver import MCPServer
+try:
+    from mcp.server.fastmcp import FastMCP as MCPServer
+except ImportError:
+    from mcp.server.mcpserver import MCPServer
 
+from nova.agents.reviewer import get_git_diff
 from nova.phase1_agent import read_file as _read_file
 from nova.phase2_langgraph import write_file as _write_file
 from nova.phase3_rag import CodeIndex, format_search_results
 from nova.phase4_sandbox import create_sandbox
 
+ROLE_TOOLS: dict[str, set[str]] = {
+    "coder": {"read_file", "write_file", "search_code", "run_command"},
+    "reviewer": {"read_file", "search_code", "git_diff"},
+    "all": {"read_file", "write_file", "search_code", "run_command", "git_diff"},
+}
+
 
 def create_nova_mcp_server(
     repo_root: Path,
     sandbox_mode: str = "auto",
-) -> MCPServer:
-    """Create and configure an MCPServer bound to repo_root."""
+    role: str = "all",
+    job_id: str | None = None,
+):
+    """Create a session-aware MCPServer bound to a single job's workspace & role."""
     root = repo_root.resolve()
+    active_role = role.lower().strip()
+    if active_role not in ROLE_TOOLS:
+        raise ValueError(f"Unknown MCP role '{role}'. Expected one of {sorted(ROLE_TOOLS)}.")
+    allowed = ROLE_TOOLS[active_role]
+    active_job_id = job_id or os.getenv("NOVA_JOB_ID", "default")
+
     sandbox = create_sandbox(repo_root=root, mode=sandbox_mode)
     index_holder: dict[str, CodeIndex | None] = {"index": None}
+    mcp = MCPServer(f"nova-tools-{active_role}-{active_job_id}")
 
-    mcp = MCPServer("nova-tools")
+    if "read_file" in allowed:
+        @mcp.tool()
+        def read_file(
+            path: str,
+            start_line: int | None = None,
+            end_line: int | None = None,
+        ) -> str:
+            """Read a UTF-8 file inside the job workspace, optionally by 1-based line range."""
+            return _read_file(root, path=path, start_line=start_line, end_line=end_line)
 
-    @mcp.tool()
-    def read_file(
-        path: str,
-        start_line: int | None = None,
-        end_line: int | None = None,
-    ) -> str:
-        """Read a UTF-8 file inside the repository, optionally by 1-based line range."""
-        return _read_file(root, path=path, start_line=start_line, end_line=end_line)
+    if "write_file" in allowed:
+        @mcp.tool()
+        def write_file(path: str, content: str) -> str:
+            """Write or overwrite a UTF-8 file inside the job workspace."""
+            return _write_file(root, path=path, content=content)
 
-    @mcp.tool()
-    def write_file(path: str, content: str) -> str:
-        """Write or overwrite a UTF-8 file inside the repository."""
-        return _write_file(root, path=path, content=content)
+    if "run_command" in allowed:
+        @mcp.tool()
+        def run_command(command: str) -> str:
+            """Run a shell command inside this job's isolated sandbox."""
+            return sandbox.run(command).format()
 
-    @mcp.tool()
-    def run_command(command: str) -> str:
-        """Run a shell command inside Nova's isolated sandbox."""
-        return sandbox.run(command).format()
+    if "search_code" in allowed:
+        @mcp.tool()
+        def search_code(query: str, limit: int = 3) -> str:
+            """Search repository code chunks using Tree-sitter + Qdrant hybrid search."""
+            if index_holder["index"] is None:
+                idx = CodeIndex()
+                idx.index_repository(root)
+                index_holder["index"] = idx
+            return format_search_results(index_holder["index"].search(query=query, limit=limit))
 
-    @mcp.tool()
-    def search_code(query: str, limit: int = 3) -> str:
-        """Search repository functions/classes using Tree-sitter + Qdrant hybrid search."""
-        if index_holder["index"] is None:
-            idx = CodeIndex()
-            idx.index_repository(root)
-            index_holder["index"] = idx
-        hits = index_holder["index"].search(query=query, limit=limit)
-        return format_search_results(hits)
+    if "git_diff" in allowed:
+        @mcp.tool()
+        def git_diff() -> str:
+            """Return the current unified git diff inside the job workspace (read-only)."""
+            return get_git_diff(root) or "(no diff)"
 
     return mcp
 
 
-async def run_client_demo(repo_root: Path) -> None:
-    """Spawn the MCP server over stdio, list its tools, and invoke read_file."""
-    server_params = StdioServerParameters(
+async def run_client_demo(repo_root: Path, role: str = "coder") -> None:
+    params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "nova.phase5_mcp_server", "--repo", str(repo_root)],
+        args=["-m", "nova.phase5_mcp_server", "--repo", str(repo_root), "--role", role],
     )
-    async with stdio_client(server_params) as (read_stream, write_stream):
-        async with ClientSession(read_stream, write_stream) as session:
+    async with stdio_client(params) as (r, w):
+        async with ClientSession(r, w) as session:
             await session.initialize()
-            tools_resp = await session.list_tools()
-            print("MCP Server Tools:", [t.name for t in tools_resp.tools])
-
-            res = await session.call_tool(
-                "read_file",
-                arguments={"path": "calculator.py", "start_line": 1, "end_line": 10},
-            )
-            text = res.content[0].text if res.content else "(no content)"
-            print("\nMCP call_tool('read_file') output:\n" + text)
+            print(f"MCP Server Tools ({role}):", [t.name for t in (await session.list_tools()).tools])
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Nova Phase 5: MCP Server (stdio)")
-    parser.add_argument("--repo", default="sample_repo", help="Repository root to expose")
-    parser.add_argument(
-        "--sandbox",
-        choices=["auto", "docker", "local"],
-        default="auto",
-        help="Sandbox backend for run_command",
-    )
-    parser.add_argument(
-        "--client-demo",
-        action="store_true",
-        help="Run a local MCP client that spawns the server and tests tool calls over stdio",
-    )
+    parser = argparse.ArgumentParser(description="Nova Phase 5: Session-Aware MCP Server")
+    parser.add_argument("--repo", default="sample_repo")
+    parser.add_argument("--sandbox", choices=["auto", "docker", "local"], default="auto")
+    parser.add_argument("--role", choices=sorted(ROLE_TOOLS.keys()), default=os.getenv("NOVA_MCP_ROLE", "all"))
+    parser.add_argument("--job-id", default=os.getenv("NOVA_JOB_ID", "default"))
+    parser.add_argument("--client-demo", action="store_true")
     args = parser.parse_args()
-
-    repo = Path(args.repo).resolve()
     if args.client_demo:
-        asyncio.run(run_client_demo(repo))
+        asyncio.run(run_client_demo(Path(args.repo).resolve(), role=args.role))
         return
-
-    server = create_nova_mcp_server(repo_root=repo, sandbox_mode=args.sandbox)
-    server.run(transport="stdio")
+    create_nova_mcp_server(
+        Path(args.repo).resolve(),
+        sandbox_mode=args.sandbox,
+        role=args.role,
+        job_id=args.job_id,
+    ).run(transport="stdio")
 
 
 if __name__ == "__main__":
