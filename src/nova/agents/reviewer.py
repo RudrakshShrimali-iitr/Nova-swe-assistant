@@ -73,11 +73,24 @@ REVIEWER_READ_ONLY_TOOLS: list[dict[str, Any]] = [
 
 
 def get_git_diff(repo_root: Path, max_chars: int = 12000) -> str:
-    """Return unstaged + staged git diff inside repo_root (empty string if not a git repo)."""
+    """Return unstaged + staged + newly added git diff inside repo_root."""
+    root = repo_root.resolve()
+    if not (root / ".git").exists():
+        return ""
     try:
+        # Mark newly created files with intent-to-add so they appear in `git diff`
+        subprocess.run(
+            ["git", "add", "-N", "."],
+            cwd=str(root),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=10,
+        )
         res = subprocess.run(
             ["git", "diff", "HEAD"],
-            cwd=str(repo_root.resolve()),
+            cwd=str(root),
             capture_output=True,
             text=True,
             encoding="utf-8",
@@ -88,7 +101,7 @@ def get_git_diff(repo_root: Path, max_chars: int = 12000) -> str:
         if not diff:
             res = subprocess.run(
                 ["git", "diff"],
-                cwd=str(repo_root.resolve()),
+                cwd=str(root),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

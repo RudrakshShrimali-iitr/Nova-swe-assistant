@@ -27,6 +27,8 @@ class JobRecord(Base):
     test_retries: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd: Mapped[float] = mapped_column(Float, default=0.0)
     final_answer: Mapped[str] = mapped_column(Text, default="")
+    diff: Mapped[str] = mapped_column(Text, default="")
+    review_markdown: Mapped[str] = mapped_column(Text, default="")
     pr_url: Mapped[str] = mapped_column(String(512), default="")
     error: Mapped[str] = mapped_column(Text, default="")
     created_at: Mapped[datetime] = mapped_column(
@@ -56,6 +58,8 @@ class JobRecord(Base):
             "test_retries": self.test_retries,
             "cost_usd": self.cost_usd,
             "final_answer": self.final_answer,
+            "diff": self.diff,
+            "review_markdown": self.review_markdown,
             "pr_url": self.pr_url,
             "error": self.error,
             "created_at": self.created_at.isoformat() if self.created_at else None,

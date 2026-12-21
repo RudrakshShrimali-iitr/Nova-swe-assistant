@@ -131,6 +131,8 @@ def execute_job(
                 job.test_retries = int(result.get("test_retries", 0))
                 job.cost_usd = float(result.get("cost_usd", 0.0))
                 job.final_answer = result.get("final_answer", "")
+                job.diff = str(result.get("diff", ""))
+                job.review_markdown = str(result.get("review_markdown", ""))
                 job.pr_url = pr_url
                 job.finished_at = datetime.now(timezone.utc)
                 db.commit()

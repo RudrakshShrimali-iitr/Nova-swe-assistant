@@ -13,7 +13,7 @@ from typing import Annotated, Any, Callable, Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from openai import APIStatusError, OpenAI
 
-from nova.agents.reviewer import format_review_for_pr, run_review
+from nova.agents.reviewer import format_review_for_pr, get_git_diff, run_review
 from nova.phase1_agent import build_client_from_env, read_file
 from nova.phase2_langgraph import PLANNER_SYSTEM_PROMPT, _msg_to_dict, write_file
 from nova.phase3_agent import PHASE3_CODER_PROMPT, PHASE3_TOOLS
@@ -126,7 +126,32 @@ def build_phase4_graph(
         if not entry.get("tool_calls"):
             update["final_answer"] = entry.get("content", "")
         elif next_iter >= state["max_iterations"]:
-            update["final_answer"] = f"Stopped: reached max_iterations ({state['max_iterations']})."
+            # Force one final no-tools summary so the user always sees what was found & fixed
+            try:
+                summary_resp = _call_llm_with_retry(
+                    client,
+                    _emit,
+                    "coding",
+                    "CoderSummary",
+                    model=active_coder_model,
+                    messages=[
+                        *state["messages"],
+                        {
+                            "role": "user",
+                            "content": (
+                                "You reached the maximum step limit. Stop calling tools now. "
+                                "Clearly list: (1) every error/issue you found with exact file path, "
+                                "(2) what you changed or corrected code, and (3) anything remaining."
+                            ),
+                        },
+                    ],
+                )
+                update["final_answer"] = (
+                    summary_resp.choices[0].message.content
+                    or f"Stopped: reached max_iterations ({state['max_iterations']})."
+                )
+            except Exception:
+                update["final_answer"] = f"Stopped: reached max_iterations ({state['max_iterations']})."
         return update
 
     def tools_node(state: Phase4State) -> dict[str, Any]:
@@ -290,7 +315,7 @@ def run_phase4(
         tracer=tracer,
         mcp_client=mcp_client,
     )
-    return app.invoke({
+    result = app.invoke({
         "task": task,
         "repo_root": str(repo_root.resolve()),
         "test_command": test_command,
@@ -308,6 +333,8 @@ def run_phase4(
         "review_markdown": "",
         "final_answer": "",
     })
+    result["diff"] = get_git_diff(repo_root)
+    return result
 
 
 def main() -> None:

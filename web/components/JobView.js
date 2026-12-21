@@ -1,4 +1,5 @@
 import Collapsible from "./Collapsible";
+import DiffViewer from "./DiffViewer";
 import StatusBadge from "./StatusBadge";
 import Timeline from "./Timeline";
 
@@ -37,6 +38,21 @@ export default function JobView({ job, events = [] }) {
           <pre>{job.error}</pre>
         </Collapsible>
       )}
+      {job.final_answer && (
+        <Collapsible title="Errors found & summary" defaultOpen>
+          <pre>{job.final_answer}</pre>
+        </Collapsible>
+      )}
+      {job.diff && (
+        <Collapsible title="Code changes (diff)" defaultOpen>
+          <DiffViewer diff={job.diff} />
+        </Collapsible>
+      )}
+      {job.review_markdown && (
+        <Collapsible title="Automated review">
+          <pre>{job.review_markdown}</pre>
+        </Collapsible>
+      )}
       {job.plan && (
         <Collapsible title="Planner output">
           <pre>{job.plan}</pre>
@@ -45,11 +61,6 @@ export default function JobView({ job, events = [] }) {
       {liveLog && (
         <Collapsible title={`Execution log (${events.length})`}>
           <pre>{liveLog}</pre>
-        </Collapsible>
-      )}
-      {job.final_answer && (
-        <Collapsible title="Final summary" defaultOpen>
-          <pre>{job.final_answer}</pre>
         </Collapsible>
       )}
 
