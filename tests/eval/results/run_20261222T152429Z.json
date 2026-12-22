@@ -1,0 +1,189 @@
+{
+  "timestamp": "20261222T152429Z",
+  "rag": true,
+  "reviewer": true,
+  "model": null,
+  "pass_rate": 1.0,
+  "results": [
+    {
+      "case_id": "01_wrong_operator",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 69.46,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "02_off_by_one",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 56.48,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "03_none_handling",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 54.17,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "04_discount_pct",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 59.76,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "05_div_zero",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 79.29,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "06_palindrome_case",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 1,
+      "wall_sec": 60.86,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "07_feature_multiply",
+      "category": "feature",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 23.68,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "08_feature_slugify",
+      "category": "feature",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 38.57,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "09_multifile_total",
+      "category": "multi_file",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 68.4,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "10_js_add_bug",
+      "category": "bug_fix",
+      "language": "javascript",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 49.36,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "11_ts_is_even",
+      "category": "feature",
+      "language": "typescript",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 41.63,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "12_dart_clamp",
+      "category": "bug_fix",
+      "language": "dart",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 46.11,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "13_nested_dict_default",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 32.39,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "14_regex_email_bug",
+      "category": "bug_fix",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 45.11,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "15_lru_memo_feature",
+      "category": "feature",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 68.51,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "16_multifile_discount_cart",
+      "category": "multi_file",
+      "language": "python",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 45.94,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "17_ts_debounce_bug",
+      "category": "bug_fix",
+      "language": "typescript",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 42.2,
+      "cost_usd": 0.0,
+      "error": ""
+    },
+    {
+      "case_id": "18_js_unique_feature",
+      "category": "feature",
+      "language": "javascript",
+      "passed": true,
+      "test_retries": 0,
+      "wall_sec": 77.3,
+      "cost_usd": 0.0,
+      "error": ""
+    }
+  ]
+}

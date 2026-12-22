@@ -1,0 +1,9 @@
+{
+  "id": "16_multifile_discount_cart",
+  "category": "multi_file",
+  "language": "python",
+  "task": "Add apply_coupon(total, code) in coupons.py supporting 'SAVE10' (10% off) and 'SAVE20' (20% off), and use it in checkout.py checkout_total(prices, code=None).",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "13_nested_dict_default",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix get_city(user) in profile.py so missing address or city returns 'Unknown'.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

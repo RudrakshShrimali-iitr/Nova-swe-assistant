@@ -1,0 +1,9 @@
+{
+  "id": "17_ts_debounce_bug",
+  "category": "bug_fix",
+  "language": "typescript",
+  "task": "Fix clamp(value, min, max) in math.ts so values above max return max and below min return min.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

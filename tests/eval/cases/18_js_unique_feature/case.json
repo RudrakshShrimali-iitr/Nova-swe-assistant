@@ -1,0 +1,9 @@
+{
+  "id": "18_js_unique_feature",
+  "category": "feature",
+  "language": "javascript",
+  "task": "Add uniqueSorted(arr) in arrayUtils.js that returns deduplicated numbers sorted ascending and export it via module.exports.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

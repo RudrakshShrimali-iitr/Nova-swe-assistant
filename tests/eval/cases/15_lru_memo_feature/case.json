@@ -1,0 +1,9 @@
+{
+  "id": "15_lru_memo_feature",
+  "category": "feature",
+  "language": "python",
+  "task": "Add memoize_fib(n) in fib.py computing nth Fibonacci efficiently (n=35 must finish fast).",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}

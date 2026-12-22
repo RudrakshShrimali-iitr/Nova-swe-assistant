@@ -38,7 +38,7 @@ class _HashEmbedder:
 
 def test_eval_cases_exist_multilang_and_fail_before_fix(tmp_path: Path) -> None:
     cases = load_cases(Path("tests/eval/cases"))
-    assert len(cases) == 12
+    assert len(cases) == 18
     langs = {meta["language"] for _, meta in cases}
     assert {"python", "javascript", "typescript", "dart"} <= langs
 
@@ -66,7 +66,7 @@ def test_evaluate_retrieval_dense_sparse_hybrid() -> None:
     idx = CodeIndex(embedder=_HashEmbedder(), collection_name="test_eval_ret", qdrant_url="")
     scores = evaluate_retrieval(Path("src"), Path("tests/eval/retrieval_eval.json"), k=5, code_index=idx)
     assert [s.mode for s in scores] == ["dense", "sparse", "hybrid"]
-    assert all(s.total == 16 for s in scores)
+    assert all(s.total == 50 for s in scores)
     table = format_retrieval_table(scores)
     assert "| hybrid |" in table
     assert "Recall@5" in table

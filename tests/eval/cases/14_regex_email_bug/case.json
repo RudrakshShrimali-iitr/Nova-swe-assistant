@@ -1,0 +1,9 @@
+{
+  "id": "14_regex_email_bug",
+  "category": "bug_fix",
+  "language": "python",
+  "task": "Fix is_valid_email(addr) in validators.py so invalid strings like 'a@b' or 'foo' return False.",
+  "test_command": "echo ok",
+  "hidden_checker": "checker.py",
+  "checker_command": "python -B checker.py"
+}
